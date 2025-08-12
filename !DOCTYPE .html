@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>「私に合うサロン」発見！自己分析＆マッチングツール</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutral Harmony -->
+    <!-- Application Structure Plan: このSPAは、学生が自己分析から具体的な行動計画までをシームレスに体験できるよう、ステップ形式の対話的な診断ツールとして設計されています。1.「はじめに」で目的を提示 → 2.「自己分析ワーク」でインタラクティブに価値観を選択 → 3.「あなたに合うサロンは？」で分析結果に基づき、最適なサロン形態を動的に提示 → 4.「あなたへのアクションプラン」で分析結果とマッチングサロンタイプに基づき、パーソナライズされた就職ガイダンスでの質問・注目ポイントを提示。このストーリーテリング的な構成は、就職活動を始めたばかりの学生が、複雑な情報を楽しみながら自分事として捉え、具体的な次の行動（サロン見学での情報収集など）に繋げることを目的としています。 -->
+    <!-- Visualization & Content Choices: 1.自己分析ワーク: (目標)自己理解の促進 → (手法)インタラクティブなタグ選択(HTML/JS)。ゲーム感覚で自身の価値観を整理させるため、選択肢の種類と数を大幅に増やしました。選択できる価値観の数を6つに増やしています。 2.サロン形態のマッチング: (目標)パーソナライズされた提案 → (手法)結果に基づき動的にハイライトされるカード(HTML/CSS/JS)。自己分析と具体的なサロン像を直感的に結びつけるため、選んだ価値観によっては複数のサロンタイプがマッチングされるようロジックを強化しています。 3.アクションプラン: (目標)行動喚起と実践的なアドバイス → (手法)動的に生成されるテキストリスト(JS)。選択された価値観とマッチングされたサロンタイプに基づき、就職ガイダンスやサロン見学で役立つ具体的な質問例や注目ポイントを生成します。 -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #FAF8F5; /* Warm off-white */
+            color: #4A4441; /* Dark brown */
+        }
+        .step-card {
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            border: 1px solid #F0EBE8;
+        }
+        .tag {
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            background-color: #F0EBE8;
+            color: #7D736D;
+        }
+        .tag.selected {
+            background-color: #E5A992; /* Muted Coral */
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(229, 169, 146, 0.3);
+        }
+        .btn-primary {
+            background-color: #D48C6E; /* Burnt Sienna */
+            color: white;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #BF7154;
+        }
+        .salon-card {
+            transition: all 0.4s ease-in-out;
+            border: 2px solid transparent;
+        }
+        .salon-card.highlight {
+            border-color: #E5A992;
+            transform: translateY(-8px);
+            box-shadow: 0 12px 40px rgba(229, 169, 146, 0.2);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 py-8 md:py-12">
+        <header class="text-center mb-12">
+            <h1 class="text-3xl md:text-4xl font-bold text-[#BF7154] mb-2">「私に合うサロン」発見！</h1>
+            <p class="text-lg text-gray-600">自己分析＆マッチングツール</p>
+        </header>
+
+        <div class="max-w-4xl mx-auto space-y-12">
+
+            <!-- Step 1: Introduction -->
+            <section id="step1" class="step-card p-6 md:p-8 text-center">
+                <h2 class="text-2xl font-bold mb-4">サロン選び、何から始める？</h2>
+                <p class="text-gray-600 mb-6">たくさんのサロンがあって、どこが自分に合うのか迷ってしまいますよね。このツールは、いくつかの質問に答えるだけで、あなたの価値観や強みに合ったサロンのタイプを見つけるお手伝いをします。まずは自分を知ることから始めましょう！</p>
+                <button onclick="showStep(2)" class="btn-primary font-bold py-3 px-8 rounded-full shadow-lg">診断を始める →</button>
+            </section>
+
+            <!-- Step 2: Self-Analysis -->
+            <section id="step2" class="step-card p-6 md:p-8 hidden">
+                <h2 class="text-2xl font-bold mb-2 text-center">Step 1: あなたの「価値観」を教えて！</h2>
+                <p class="text-center text-gray-500 mb-8">仕事を選ぶ上で、あなたが「これだけは譲れない！」と思うものを<strong class="text-[#BF7154]">6つまで</strong>選んでください。</p>
+                <div id="value-tags" class="flex flex-wrap justify-center gap-3">
+                    <!-- Tags will be inserted here by JS -->
+                </div>
+                <div class="text-center mt-8">
+                    <button onclick="showStep(3)" id="toStep3" class="btn-primary font-bold py-3 px-8 rounded-full shadow-lg opacity-50 cursor-not-allowed" disabled>結果を見る →</button>
+                </div>
+            </section>
+
+            <!-- Step 3: Salon Matching -->
+            <section id="step3" class="step-card p-6 md:p-8 hidden">
+                <h2 class="text-2xl font-bold mb-2 text-center">Step 2: あなたに合うサロンは…？</h2>
+                <p class="text-center text-gray-500 mb-8">あなたが選んだ価値観から、**複数の**こんなタイプのサロンが合っているかもしれません！</p>
+                <div id="salon-results" class="grid md:grid-cols-2 gap-6">
+                    <!-- Salon cards will be inserted here by JS -->
+                </div>
+                 <div class="text-center mt-8">
+                    <button onclick="showStep(4)" class="btn-primary font-bold py-3 px-8 rounded-full shadow-lg">あなたへのアドバイスへ →</button>
+                </div>
+            </section>
+            
+            <!-- Step 4: Action Plan -->
+            <section id="step4" class="step-card p-6 md:p-8 hidden">
+                 <h2 class="text-2xl font-bold mb-2 text-center">Step 3: あなたへのアクションプラン</h2>
+                <p class="text-center text-gray-500 mb-8">自己分析の結果を、実際のサロン見学や就職活動に活かしましょう！</p>
+                <div id="action-plan" class="bg-amber-50 p-6 rounded-lg space-y-4">
+                    <!-- Action plan will be inserted here by JS -->
+                </div>
+                <div class="text-center mt-8">
+                     <button onclick="restart()" class="bg-gray-200 text-gray-700 font-bold py-3 px-8 rounded-full">もう一度診断する</button>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        const appData = {
+            values: [
+                { id: 'education_structured', text: '体系的な教育カリキュラムで学びたい', salonTypes: ['大型店'] },
+                { id: 'education_direct', text: 'マンツーマン指導で早く成長したい', salonTypes: ['個人店・小規模店'] },
+                { id: 'education_latest', text: '最新技術をいち早く習得したい', salonTypes: ['大型店', '専門特化型サロン'] },
+                { id: 'education_creative_support', text: '撮影やコンテスト支援が充実している', salonTypes: ['大型店', 'ヘアメイク事務所/ブライダル専門'] },
+                { id: 'stylist_speed', text: '早くスタイリストデビューしたい', salonTypes: ['大型店', '個人店・小規模店'] },
+                
+                { id: 'teamwork_friendly', text: 'スタッフみんなで和気あいあいと働きたい', salonTypes: ['個人店・小規模店', '大型店'] },
+                { id: 'teamwork_professional', text: 'プロ意識が高く、尊敬できる仲間と働きたい', salonTypes: ['大型店', '専門特化型サロン'] },
+                { id: 'cozy_small', text: '少人数でアットホームな雰囲気が好き', salonTypes: ['個人店・小規模店'] },
+                { id: 'feedback_culture', text: '積極的に意見交換できる風土がある', salonTypes: ['個人店・小規模店', '大型店'] },
+
+                { id: 'wlb_full_weekends', text: '完全週休2日（土日休み希望）', salonTypes: ['大型店', '複合型サロン'] },
+                { id: 'wlb_flex_holidays', text: '希望休が取りやすい', salonTypes: ['個人店・小規模店', '大型店'] },
+                { id: 'overtime_low', text: '残業は少ない方がいい', salonTypes: ['大型店', '個人店・小規模店'] },
+                { id: 'salary_high_potential', text: '頑張りが給料に直結してほしい', salonTypes: ['個人店・小規模店', '専門特化型サロン', 'ヘアメイク事務所/ブライダル専門'] },
+                { id: 'salary_stability', text: '安定した基本給がほしい', salonTypes: ['大型店'] },
+                { id: 'benefits_support', text: '福利厚生（住宅手当、奨学金支援など）が充実', salonTypes: ['大型店'] },
+                { id: 'benefits_paid_leave', text: '有給休暇がしっかり取れる', salonTypes: ['大型店'] },
+                { id: 'benefits_family', text: '産休・育休の実績があり、長く働きたい', salonTypes: ['大型店', '複合型サロン'] },
+                { id: 'cost_burden', text: 'ウィッグ代や講習費の負担が少ない', salonTypes: ['大型店'] },
+
+                { id: 'client_deep_relation', text: 'お客様とじっくり深い関係を築きたい', salonTypes: ['個人店・小規模店'] },
+                { id: 'client_wide_range', text: '幅広いお客様を経験したい', salonTypes: ['大型店'] },
+                { id: 'specialty_hair', text: 'カラーや縮毛矯正など、ヘア技術を極めたい', salonTypes: ['専門特化型サロン'] },
+                { id: 'specialty_other_beauty', text: 'ネイルやアイラッシュなど、他の美容スキルも身につけたい', salonTypes: ['複合型サロン'] },
+                { id: 'creative_fashion', text: 'ファッションや広告のヘアメイクに携わりたい', salonTypes: ['ヘアメイク事務所/ブライダル専門'] },
+                { id: 'creative_sns', text: 'SNSでの発信やブランディングに力を入れたい', salonTypes: ['大型店', '個人店・小規模店'] },
+                { id: 'innovative_tech', text: '最新の美容機器やシステムを使って仕事がしたい', salonTypes: ['大型店', '専門特化型サロン'] },
+
+                { id: 'location_local', text: '地元や住み慣れた場所で働きたい', salonTypes: ['個人店・小規模店', '大型店'] },
+                { id: 'location_city', text: '流行の最先端、都心で働きたい', salonTypes: ['大型店', '専門特化型サロン', '複合型サロン'] },
+                { id: 'atmosphere_stylish', text: 'おしゃれで洗練された空間で働きたい', salonTypes: ['大型店', '専門特化型サロン'] },
+                { id: 'atmosphere_casual', text: 'カフェのようなリラックスした雰囲気で働きたい', salonTypes: ['個人店・小規模店'] }
+            ],
+            salons: {
+                '大型店': {
+                    title: '大型店',
+                    features: ['スタッフ10名以上', '教育カリキュラムが体系化', '同期が多い', '福利厚生が充実'],
+                    description: '安定した環境で、仲間と切磋琢磨しながら着実に成長したいあなたに。'
+                },
+                '個人店・小規模店': {
+                    title: '個人店・小規模店',
+                    features: ['スタッフ数名', 'オーナーから直接指導', 'お客様との距離が近い', 'アットホーム'],
+                    description: 'お客様やスタッフと深く関わりながら、自分のペースで学びたいあなたに。'
+                },
+                '専門特化型サロン': {
+                    title: '専門特化型サロン',
+                    features: ['特定技術に特化', '深い専門知識が身につく', '高単価サービス', '研究・探求ができる'],
+                    description: '「これが好き！」という分野を、誰よりも深く極めたいあなたに。'
+                },
+                '複合型サロン': {
+                    title: '複合型サロン',
+                    features: ['ヘア+他サービス', '多様なスキルを習得可能', 'トータルビューティーを提供', 'キャリアパスが広い'],
+                    description: 'ヘアだけでなく美容全般に興味があり、幅広く活躍したいあなたに。'
+                }
+                ,
+                'ヘアメイク事務所/ブライダル専門': {
+                    title: 'ヘアメイク事務所/ブライダル専門',
+                    features: ['サロンワーク以外がメイン', '撮影・イベント現場', '成果・スキル主義', 'チームで創作'],
+                    description: '特別な瞬間を彩る、クリエイティブで刺激的な仕事がしたいあなたに。'
+                }
+            },
+            userSelections: new Set(),
+            actionAdviceMap: {
+                'education_structured': ['教育カリキュラムの具体的なステップや期間を質問しましょう。', '研修制度や資格取得支援について尋ねましょう。'],
+                'education_direct': ['オーナーからのマンツーマン指導の頻度や内容を質問しましょう。', '自分のペースで技術を習得できるか確認しましょう。'],
+                'education_latest': ['最新技術の導入頻度や、講習への参加支援について尋ねましょう。', 'サロンの技術トレンド発信の取り組みを確認しましょう。'],
+                'education_creative_support': ['撮影やコンテストへの参加支援、費用の補助について質問しましょう。', 'サロンのクリエイティブ作品を見る機会を求めましょう。'],
+                'stylist_speed': ['アシスタントからスタイリストデビューまでの平均期間と道のりを質問しましょう。', '早くデビューするために必要なことやサポート体制を確認しましょう。'],
+                
+                'teamwork_friendly': ['スタッフ同士の会話の様子や、休憩時間の雰囲気を見ましょう。', '新入社員がサロンに馴染むためのサポート体制を質問しましょう。'],
+                'teamwork_professional': ['サロンの技術レベルや、プロ意識を高めるための取り組みについて質問しましょう。', '先輩や同僚が互いに高め合う雰囲気があるか観察しましょう。'],
+                'cozy_small': ['少人数ならではのアットホームな雰囲気を感じるか観察しましょう。', 'スタッフの定着率や、長く働いている人の話を聞きましょう。'],
+                'feedback_culture': ['意見交換の場（ミーティングなど）があるか質問しましょう。', '自分の意見を言いやすい雰囲気か観察しましょう。'],
+
+                'wlb_full_weekends': ['「完全週休2日制」が毎週適用されるか確認しましょう。', '土日祝日の休みの取りやすさを質問しましょう。'],
+                'wlb_flex_holidays': ['希望休の申請方法や、どれくらい通るか実績を質問しましょう。', '有給休暇の取得実績と、長期休暇の取りやすさを確認しましょう。'],
+                'overtime_low': ['一日の仕事の流れと、平均的な残業時間を質問しましょう。', '練習が営業時間内に行われるか、残業代は支払われるか確認しましょう。'],
+                'salary_high_potential': ['給与の評価基準（歩合率など）や、昇給の機会について具体的に質問しましょう。', '頑張りが給与にどう反映されるか尋ねましょう。'],
+                'salary_stability': ['基本給の金額と、変動の有無を確認しましょう。', 'ボーナスや退職金制度の有無を質問しましょう。'],
+                'benefits_support': ['住宅手当、奨学金返済支援、交通費支給の上限など、福利厚生の詳細を質問しましょう。'],
+                'benefits_paid_leave': ['有給休暇の付与日数と、消化率の実績を質問しましょう。'],
+                'benefits_family': ['産休・育休の取得実績や、復帰後の働き方（時短勤務など）について質問しましょう。'],
+                'cost_burden': ['ウィッグ代、外部講習費、道具代など、自己負担の有無と割合を質問しましょう。'],
+
+                'client_deep_relation': ['お客様との接客スタイルや、リピート率を高める工夫について質問しましょう。', 'お客様との個別カウンセリングの時間をどれくらい取れるか尋ねましょう。'],
+                'client_wide_range': ['お客様の年齢層や男女比、客単価について質問しましょう。', 'どのようなニーズのお客様が多いか尋ねましょう。'],
+                'specialty_hair': ['専門技術（カラー、縮毛矯正など）に関する教育や、最新技術の導入状況を質問しましょう。', 'その技術のスペシャリストが在籍しているか尋ねましょう。'],
+                'specialty_other_beauty': ['兼任できるスキル（ネイル、アイラッシュなど）の種類と、その習得支援について質問しましょう。', '他分野の施術も担当したい場合、どのようなキャリアパスがあるか尋ねましょう。'],
+                'creative_fashion': ['撮影やヘアショー、イベントへの参加機会や、そのための支援について質問しましょう。', 'クリエイティブ活動の頻度や、作品制作の自由度を確認しましょう。'],
+                'creative_sns': ['SNSでの発信について、サロンの方針や支援体制を質問しましょう。', '個人のSNS活動とサロンの連携について尋ねましょう。'],
+                'innovative_tech': ['導入している美容機器やシステムについて質問しましょう。', '最新の技術やトレンドをどのように取り入れているか尋ねましょう。'],
+
+                'location_local': ['地域密着型のイベントや、お客様との関係性について質問しましょう。', '地域でのサロンの知名度や、リピーターの多さを確認しましょう。'],
+                'location_city': ['都心ならではのトレンドや、最新技術を学べる機会について質問しましょう。', '顧客層や、サロンが位置するエリアの雰囲気を尋ねましょう。'],
+                'atmosphere_stylish': ['サロンの内装やデザインへのこだわり、コンセプトについて質問しましょう。', 'サロンのターゲット層や、提供するサービスの質について確認しましょう。'],
+                'atmosphere_casual': ['サロンの雰囲気作りのために、どのようなことを大切にしているか質問しましょう。', 'スタッフの個性や、働き方の自由度について尋ねましょう。']
+            },
+            generalAdvice: [
+                'ガイダンス会場でのオーナーやスタッフの挨拶、表情、話し方をよく観察しましょう。',
+                '複数のスタッフが参加している場合、彼らがお互いにどう接しているか注目しましょう。',
+                '質問に対して、ごまかさずに誠実に答えてくれるかを確認しましょう。',
+                'サロンの公式SNSやウェブサイトを事前にチェックし、サロンの雰囲気や得意なスタイルを把握しましょう。',
+                '疑問に思ったことは遠慮せず、具体的に質問することで、ミスマッチを防げます。',
+                '清潔感のある身だしなみで参加し、プロ意識を見せましょう。'
+            ]
+        };
+
+        function initializeApp() {
+            const valueTagsContainer = document.getElementById('value-tags');
+            appData.values.forEach(value => {
+                const tag = document.createElement('div');
+                tag.classList.add('tag', 'font-medium', 'py-2', 'px-4', 'rounded-full');
+                tag.textContent = value.text;
+                tag.dataset.id = value.id;
+                tag.onclick = () => toggleValue(value.id);
+                valueTagsContainer.appendChild(tag);
+            });
+
+            const salonResultsContainer = document.getElementById('salon-results');
+            for (const key in appData.salons) {
+                const salon = appData.salons[key];
+                const card = document.createElement('div');
+                card.id = `salon-${key}`;
+                card.classList.add('salon-card', 'p-6', 'rounded-lg', 'bg-white', 'border');
+                card.innerHTML = `
+                    <h3 class="font-bold text-xl mb-2">${salon.title}</h3>
+                    <p class="text-gray-600 mb-4 text-sm">${salon.description}</p>
+                    <div class="flex flex-wrap gap-2">
+                        ${salon.features.map(f => `<span class="bg-gray-100 text-gray-700 text-xs font-medium px-2.5 py-1 rounded-full">${f}</span>`).join('')}
+                    </div>
+                `;
+                salonResultsContainer.appendChild(card);
+            }
+        }
+
+        function toggleValue(id) {
+            const button = document.querySelector(`[data-id="${id}"]`);
+            if (appData.userSelections.has(id)) {
+                appData.userSelections.delete(id);
+                button.classList.remove('selected');
+            } else {
+                if (appData.userSelections.size < 6) { /* Changed from 3 to 6 */
+                    appData.userSelections.add(id);
+                    button.classList.add('selected');
+                }
+            }
+            updateStep2Button();
+        }
+
+        function updateStep2Button() {
+            const button = document.getElementById('toStep3');
+            if (appData.userSelections.size > 0) {
+                button.disabled = false;
+                button.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                button.disabled = true;
+                button.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+        
+        function showStep(stepNumber) {
+            document.querySelectorAll('section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`step${stepNumber}`).classList.remove('hidden');
+
+            if (stepNumber === 3) processResults();
+            if (stepNumber === 4) createActionPlan();
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function processResults() {
+            const recommendedTypes = new Set();
+            appData.userSelections.forEach(selectionId => {
+                const value = appData.values.find(v => v.id === selectionId);
+                if (value) {
+                    value.salonTypes.forEach(type => recommendedTypes.add(type));
+                }
+            });
+
+            document.querySelectorAll('.salon-card').forEach(card => card.classList.remove('highlight'));
+            recommendedTypes.forEach(type => {
+                document.getElementById(`salon-${type}`).classList.add('highlight');
+            });
+        }
+        
+        function createActionPlan() {
+            const container = document.getElementById('action-plan');
+            let html = `<h3 class="font-bold text-lg mb-3">あなたの分析結果に基づく、就職ガイダンスでの質問＆注目ポイント！</h3>`;
+            const selectedValuesText = [...appData.userSelections].map(id => appData.values.find(v => v.id === id).text);
+            
+            const uniqueRecommendedTypes = new Set();
+            appData.userSelections.forEach(selectionId => {
+                const value = appData.values.find(v => v.id === selectionId);
+                if (value) {
+                    value.salonTypes.forEach(type => uniqueRecommendedTypes.add(type));
+                }
+            });
+            const recommendedSalonTitles = [...uniqueRecommendedTypes].map(type => appData.salons[type].title);
+
+
+            html += `<p class="mb-4">あなたが重視する価値観「<strong>${selectedValuesText.join('」「')}</strong>」と、あなたにマッチしたサロンタイプ「<strong>${recommendedSalonTitles.join('」「')}</strong>」を踏まえ、ガイダンスやサロン見学では以下の点を重点的にチェック・質問してみましょう！</p>`;
+            
+            const advicePoints = new Set();
+
+            // Add advice based on selected values
+            appData.userSelections.forEach(id => {
+                if (appData.actionAdviceMap[id]) {
+                    appData.actionAdviceMap[id].forEach(advice => advicePoints.add(advice));
+                }
+            });
+
+            // Add general advice
+            appData.generalAdvice.forEach(advice => advicePoints.add(advice));
+
+            if (advicePoints.size === 0) {
+                html += `<p class="text-gray-700">まずは気になるサロンのSNSを見て、お店の雰囲気を掴んでみましょう！</p>`;
+            } else {
+                html += '<ul class="list-disc list-inside space-y-2 text-gray-700">';
+                advicePoints.forEach(point => {
+                    html += `<li>${point}</li>`;
+                });
+                html += '</ul>';
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function restart() {
+            appData.userSelections.clear();
+            document.querySelectorAll('.tag.selected').forEach(tag => tag.classList.remove('selected'));
+            updateStep2Button();
+            showStep(1);
+        }
+
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+</body>
+</html>
+
